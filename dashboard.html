@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LearnWithMe · Admin Dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: linear-gradient(135deg, #e8f0fe 0%, #d4e4f7 100%);
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .card {
+            max-width: 780px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px);
+            border-radius: 48px;
+            padding: 2.5rem;
+            box-shadow: 0 30px 80px rgba(26, 43, 64, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .logo-section { display: flex; align-items: center; gap: 14px; }
+        .logo-icon {
+            background: linear-gradient(135deg, #1a2b40 0%, #2c4a6b 100%);
+            color: white;
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.6rem;
+            box-shadow: 0 4px 12px rgba(26, 43, 64, 0.25);
+        }
+        .logo-text h1 { font-weight: 700; font-size: 1.6rem; color: #0b1a2e; }
+        .logo-text .tagline { font-size: 0.8rem; color: #4a6a8a; }
+        .btn {
+            padding: 10px 22px;
+            border-radius: 60px;
+            border: 1px solid #f23b3b;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            background: linear-gradient(135deg, #f23b3b 0%, #d92d2d 100%);
+            color: white;
+            box-shadow: 0 4px 16px rgba(242, 59, 59, 0.3);
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .welcome {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid #e6edf6;
+            margin-bottom: 20px;
+        }
+        .welcome h2 { font-size: 1.1rem; color: #1a2b40; margin-bottom: 6px; }
+        .welcome p { font-size: 0.88rem; color: #6a7f9b; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .stat {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #e6edf6;
+        }
+        .stat .label { font-size: 0.8rem; color: #6a7f9b; margin-bottom: 6px; }
+        .stat .value { font-size: 1.6rem; font-weight: 700; color: #0b1f33; }
+        .loading-state, .error-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6a7f9b;
+        }
+    </style>
+</head>
+<body>
+    <div class="card" id="app" style="display:none;">
+        <div class="header">
+            <div class="logo-section">
+                <div class="logo-icon">LwM</div>
+                <div class="logo-text">
+                    <h1>Admin Dashboard</h1>
+                    <span class="tagline" id="welcomeUser">Signed in</span>
+                </div>
+            </div>
+            <button class="btn" id="logoutBtn">⛔ Log out</button>
+        </div>
+
+        <div class="welcome">
+            <h2>You're in 👋</h2>
+            <p>This is a placeholder dashboard — wire in real data (users, wallet activity, transactions) as your backend grows.</p>
+        </div>
+
+        <div class="grid">
+            <div class="stat"><div class="label">Connected wallets</div><div class="value">—</div></div>
+            <div class="stat"><div class="label">Transactions today</div><div class="value">—</div></div>
+            <div class="stat"><div class="label">Active sessions</div><div class="value">1</div></div>
+        </div>
+    </div>
+
+    <div class="card loading-state" id="loadingState">Checking session…</div>
+
+    <script>
+        (async function () {
+            const app = document.getElementById('app');
+            const loadingState = document.getElementById('loadingState');
+            const welcomeUser = document.getElementById('welcomeUser');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            try {
+                const res = await fetch('/api/admin/session', { credentials: 'include' });
+                const data = await res.json();
+                if (!data.authenticated) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                loadingState.style.display = 'none';
+                app.style.display = 'block';
+                welcomeUser.textContent = 'Signed in';
+            } catch (e) {
+                loadingState.textContent = 'Could not reach the server. Is it running?';
+            }
+
+            logoutBtn.addEventListener('click', async () => {
+                await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
+                window.location.href = 'login.html';
+            });
+        })();
+    </script>
+</body>
+</html>

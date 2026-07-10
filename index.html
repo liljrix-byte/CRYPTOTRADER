@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SwapNest · Crypto Business</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔄</text></svg>" />
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js">
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0e17;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .app-container {
+            max-width: 560px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .swap-card {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border-radius: 40px;
+            padding: 2rem 1.8rem 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            margin-bottom: 16px;
+        }
+
+        /* ---------- HEADER ---------- */
+        .swap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #6c5ce7, #a855f7);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(108, 92, 231, 0.35);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f0f0ff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            font-weight: 300;
+            -webkit-text-fill-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 6px 16px 6px 12px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #e74c3c;
+            transition: 0.3s;
+        }
+
+        .status-dot.online {
+            background: #2ecc71;
+            box-shadow: 0 0 12px rgba(46, 204, 113, 0.4);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        /* ---------- WALLET DETECTION ---------- */
+        .wallet-detection {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .wallet-detection .detected {
+            color: #2ecc71;
+            font-weight: 500;
+        }
+
+        .wallet-detection .not-detected {
+            color: #f39c12;
+            font-weight: 500;
+        }
+
+        /* ---------- BUTTONS ---------- */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 60px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            flex: 1;
+            justify-content: center;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            pointer-events: none;
+            transform: none !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6c5ce7, #a855f7);
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.3);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 30px rgba(108, 92, 231, 0.45);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 6px 30px rgba(16, 185, 129, 0.45);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #f87171);
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 6px 30px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            border-color: transparent;
+            color: #0a0e17;
+            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-gold:hover {
+            box-shadow: 0 6px 30px rgba(245, 158, 11, 0.45);
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.8rem;
+            flex: 0 1 auto;
+        }
+
+        .btn-full {
+            flex: 1;
+        }
+
+        /* ---------- CONNECT ROW ---------- */
+        .connect-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        /* ---------- ACCOUNT INFO ---------- */
+        .account-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 20px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .account-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .account-row:last-child {
+            border-bottom: none;
+        }
+
+        .account-label {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .account-value {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: #fff;
+            font-family: 'SF Mono', 'Menlo', monospace;
+            word-break: break-all;
+            text-align: right;
+            max-width: 65%;
+        }
+
+        .account-value.balance {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a78bfa, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* ---------- BUSINESS WALLET ---------- */
+        .business-wallet {
+            background: rgba(255, 215, 0, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.15);
+            border-radius: 16px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 0.75rem;
+            color: rgba(255, 215, 0, 0.6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .business-wallet .addr {
+            font-family: 'SF Mono', monospace;
+            font-size: 0.7rem;
+            color: rgba(255, 215, 0, 0.4);
+        }
+
+        /* ---------- TAB SYSTEM ---------- */
+        .tab-system {
+            display: flex;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 4px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.4);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            background: rgba(108, 92, 231, 0.2);
+            color: #a78bfa;
+        }
+
+        .tab-btn:hover {
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ---------- INPUT GROUPS ---------- */
+        .input-group {
+            margin-bottom: 14px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.04);
+            color: #fff;
+            font-size: 1rem;
+            transition: 0.2s;
+            font-family: 'SF Mono', monospace;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: 2px solid rgba(108, 92, 231, 0.4);
+            border-color: transparent;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .input-group select option {
+            background: #1a1f2e;
+            color: #fff;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-row .input-group {
+            flex: 1;
+        }
+
+        /* ---------- STAFF BADGE ---------- */
+        .staff-badge {
+            display: inline-block;
+            background: rgba(255, 215, 0, 0.15);
+            color: #fbbf24;
+            padding: 2px 12px;
+            border-radius: 40px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .staff-required {
+            background: rgba(255, 215, 0, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.1);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 0.75rem;
+            color: rgba(255, 215, 0, 0.4);
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .staff-required .lock {
+            font-size: 1rem;
+        }
+
+        /* ---------- LOG ---------- */
+        .log-section {
+            margin-top: 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 16px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .log-section .log-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+        }
+
+        #logArea {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 4px;
+            max-height: 70px;
+            overflow-y: auto;
+            line-height: 1.7;
+            font-family: 'SF Mono', monospace;
+        }
+
+        #logArea .log-entry {
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        #logArea .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        /* ---------- FOOTER ---------- */
+        .footer {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.15);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            padding-top: 16px;
+        }
+
+        .footer .badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 500px) {
+            .swap-card {
+                padding: 1.2rem;
+            }
+
+            .logo-text {
+                font-size: 1.2rem;
+            }
+
+            .status-pill {
+                font-size: 0.65rem;
+                padding: 4px 12px 4px 8px;
+            }
+
+            .btn {
+                font-size: 0.8rem;
+                padding: 10px 16px;
+            }
+
+            .input-row {
+                flex-direction: column;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .swap-card {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="swap-card">
+            <!-- Header -->
+            <div class="swap-header">
+                <div class="logo-wrap">
+                    <div class="logo-icon">🔄</div>
+                    <div class="logo-text">Swap<span>Nest</span></div>
+                </div>
+                <div class="status-pill">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">offline</span>
+                </div>
+            </div>
+
+            <!-- Wallet Detection -->
+            <div class="wallet-detection" id="walletDetection">
+                🔍 Scanning for wallets...
+            </div>
+
+            <!-- Connect Buttons -->
+            <div class="connect-row">
+                <button class="btn btn-primary" id="connectBtn">🔗 Connect Wallet</button>
+                <button class="btn btn-outline" id="connectWCBtn">📱 WalletConnect</button>
+                <button class="btn btn-danger" id="disconnectBtn" disabled>⛔ Disconnect</button>
+            </div>
+
+            <!-- Account Info -->
+            <div class="account-card">
+                <div class="account-row">
+                    <span class="account-label">Address</span>
+                    <span class="account-value" id="accountDisplay">0x000...000</span>
+                </div>
+                <div class="account-row">
+                    <span class="account-label">Chain</span>
+                    <span class="account-value" id="chainDisplay">—</span>
+                </div>
+                <div class="account-row">
+                    <span class="account-label">Balance</span>
+                    <span class="account-value balance" id="balanceDisplay">0.000 ETH</span>
+                </div>
+            </div>
+
+            <!-- Business Wallet -->
+            <div class="business-wallet">
+                <span>🏢 Business Wallet</span>
+                <span class="addr" id="businessWalletDisplay">0x742d...8f44e</span>
+            </div>
+
+            <!-- Tab System -->
+            <div class="tab-system">
+                <button class="tab-btn active" data-tab="swap">💱 Swap</button>
+                <button class="tab-btn" data-tab="send">📤 Send</button>
+                <button class="tab-btn" data-tab="withdraw">💰 Withdraw</button>
+            </div>
+
+            <!-- Tab: Swap -->
+            <div class="tab-content active" id="tab-swap">
+                <div style="background:rgba(255,255,255,0.02);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,0.04);">
+                    <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.3);margin-bottom:12px;">💱 Swap ETH → LWM</div>
+
+                    <div class="input-group">
+                        <label>Amount (ETH)</label>
+                        <input type="number" id="swapAmount" placeholder="0.0" step="any" />
+                    </div>
+
+                    <div style="text-align:center;padding:6px 0;color:rgba(255,255,255,0.2);font-size:1.2rem;">⬇</div>
+
+                    <div class="input-group">
+                        <label>You Receive (LWM)</label>
+                        <input type="text" id="swapReceive" placeholder="0.0" disabled style="background:rgba(255,255,255,0.02);" />
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:rgba(255,255,255,0.2);padding:4px 0;">
+                        <span>Rate: 1 ETH = 1,000 LWM</span>
+                        <span>Slippage: 0.5%</span>
+                    </div>
+
+                    <div class="btn-group" style="margin-top:12px;">
+                        <button class="btn btn-success" id="swapBtn" disabled>🔄 Swap Now</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Send -->
+            <div class="tab-content" id="tab-send">
+                <div style="background:rgba(255,255,255,0.02);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,0.04);">
+                    <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.3);margin-bottom:12px;">📤 Send Funds</div>
+
+                    <div class="input-group">
+                        <label>Recipient Address</label>
+                        <input type="text" id="sendAddress" placeholder="0x... or Solana address" />
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Amount</label>
+                            <input type="number" id="sendAmount" placeholder="0.0" step="any" />
+                        </div>
+                        <div class="input-group">
+                            <label>Currency</label>
+                            <select id="sendCurrency">
+                                <option value="ETH">ETH</option>
+                                <option value="LWM">LWM</option>
+                                <option value="SOL">SOL</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="btn-group" style="margin-top:12px;">
+                        <button class="btn btn-primary" id="sendBtn" disabled>📤 Send Now</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Withdraw (Staff Only) -->
+            <div class="tab-content" id="tab-withdraw">
+                <div style="background:rgba(255,255,255,0.02);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,0.04);">
+                    <div style="font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.3);margin-bottom:12px;">💰 Withdraw Funds <span class="staff-badge">🔒 Staff Only</span></div>
+
+                    <div class="staff-required">
+                        <span class="lock">🔒</span>
+                        <span>This feature is restricted to authorized staff members only. Please enter your staff credentials to proceed.</span>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Staff Password</label>
+                        <input type="password" id="staffPassword" placeholder="Enter staff password" />
+                    </div>
+
+                    <div class="input-group">
+                        <label>Withdraw To Address</label>
+                        <input type="text" id="withdrawAddress" placeholder="0x... or Solana address" />
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Amount</label>
+                            <input type="number" id="withdrawAmount" placeholder="0.0" step="any" />
+                        </div>
+                        <div class="input-group">
+                            <label>Currency</label>
+                            <select id="withdrawCurrency">
+                                <option value="ETH">ETH</option>
+                                <option value="LWM">LWM</option>
+                                <option value="SOL">SOL</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(255,215,0,0.05);border-radius:12px;padding:10px;font-size:0.75rem;color:rgba(255,215,0,0.4);margin:8px 0;">
+                        ⚠️ Staff withdrawals are processed instantly. Please verify the address before confirming.
+                    </div>
+
+                    <div class="btn-group" style="margin-top:12px;">
+                        <button class="btn btn-gold" id="withdrawBtn" disabled>💰 Confirm Withdrawal</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log -->
+            <div class="log-section">
+                <span class="log-label">📋 activity</span>
+                <div id="logArea">→ ready</div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer">
+                <span class="badge">v3.0</span> built with ethers · WalletConnect
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // SWAPNEST - FULL BUSINESS PLATFORM
+        // STAFF-ONLY WITHDRAWALS
+        // ========================================
+
+        (function() {
+            "use strict";
+
+            // ---------- CONFIGURATION ----------
+            const BUSINESS_WALLET = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+            const SWAP_RATE = 1000;
+            const STAFF_PASSWORD = 'admin123'; // Change this to your staff password
+
+            // ---------- DOM refs ----------
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const accountEl = document.getElementById('accountDisplay');
+            const chainEl = document.getElementById('chainDisplay');
+            const balanceEl = document.getElementById('balanceDisplay');
+            const businessWalletDisplay = document.getElementById('businessWalletDisplay');
+            const logEl = document.getElementById('logArea');
+            const connectBtn = document.getElementById('connectBtn');
+            const connectWCBtn = document.getElementById('connectWCBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const swapBtn = document.getElementById('swapBtn');
+            const sendBtn = document.getElementById('sendBtn');
+            const withdrawBtn = document.getElementById('withdrawBtn');
+            const swapAmount = document.getElementById('swapAmount');
+            const swapReceive = document.getElementById('swapReceive');
+            const sendAddress = document.getElementById('sendAddress');
+            const sendAmount = document.getElementById('sendAmount');
+            const sendCurrency = document.getElementById('sendCurrency');
+            const staffPassword = document.getElementById('staffPassword');
+            const withdrawAddress = document.getElementById('withdrawAddress');
+            const withdrawAmount = document.getElementById('withdrawAmount');
+            const withdrawCurrency = document.getElementById('withdrawCurrency');
+            const walletDetectionEl = document.getElementById('walletDetection');
+
+            // ---------- State ----------
+            let provider = null;
+            let signer = null;
+            let userAddress = null;
+            let chainId = null;
+            let isConnected = false;
+            let wcProvider = null;
+            let isStaff = false;
+
+            // ---------- Display Business Wallet ----------
+            businessWalletDisplay.textContent = BUSINESS_WALLET.slice(0, 6) + '...' + BUSINESS_WALLET.slice(-4);
+
+            // ---------- Tab System ----------
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+
+                    // Check staff status when switching to withdraw tab
+                    if (this.dataset.tab === 'withdraw') {
+                        checkStaffStatus();
+                    }
+                });
+            });
+
+            // ---------- Staff Check ----------
+            function checkStaffStatus() {
+                const pw = staffPassword.value.trim();
+                if (pw === STAFF_PASSWORD) {
+                    isStaff = true;
+                    withdrawBtn.disabled = false;
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Staff Verified',
+                        text: 'You have been verified as staff. Withdrawals are now available.',
+                        timer: 1500,
+                        timerProgressBar: true,
+                        toast: true,
+                        position: 'top-end'
+                    });
+                } else if (pw === '') {
+                    isStaff = false;
+                    withdrawBtn.disabled = true;
+                } else {
+                    isStaff = false;
+                    withdrawBtn.disabled = true;
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Invalid Password',
+                        text: 'Incorrect staff password. Please try again.',
+                        timer: 1500,
+                        timerProgressBar: true,
+                        toast: true,
+                        position: 'top-end'
+                    });
+                }
+            }
+
+            // Staff password input listener
+            staffPassword.addEventListener('input', function() {
+                if (this.value.trim() === STAFF_PASSWORD) {
+                    isStaff = true;
+                    withdrawBtn.disabled = !isConnected;
+                    log('🔓 Staff verified - withdrawals enabled');
+                } else {
+                    isStaff = false;
+                    withdrawBtn.disabled = true;
+                }
+            });
+
+            // ---------- Swap auto-calculate ----------
+            swapAmount.addEventListener('input', function() {
+                const val = parseFloat(this.value);
+                if (val > 0) {
+                    swapReceive.value = (val * SWAP_RATE).toFixed(2);
+                } else {
+                    swapReceive.value = '';
+                }
+            });
+
+            // ---------- helpers ----------
+            function log(msg) {
+                const time = new Date().toLocaleTimeString();
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                entry.textContent = `[${time}] ${msg}`;
+                logEl.prepend(entry);
+                if (logEl.children.length > 25) logEl.lastChild?.remove();
+            }
+
+            function updateUI() {
+                const isOnline = isConnected;
+                statusDot.className = 'status-dot' + (isOnline ? ' online' : '');
+                statusText.textContent = isOnline ? 'online' : 'offline';
+                accountEl.textContent = userAddress ? `${userAddress.slice(0,6)}...${userAddress.slice(-4)}` : '0x000...000';
+                chainEl.textContent = chainId ?? '—';
+                connectBtn.disabled = isOnline;
+                connectWCBtn.disabled = isOnline;
+                disconnectBtn.disabled = !isOnline;
+                swapBtn.disabled = !isOnline;
+                sendBtn.disabled = !isOnline;
+                // Withdraw button requires both connection AND staff status
+                withdrawBtn.disabled = !isOnline || !isStaff;
+                if (!isOnline) {
+                    balanceEl.textContent = '0.000 ETH';
+                }
+            }
+
+            async function updateBalance() {
+                if (!isConnected || !provider || !userAddress) return;
+                try {
+                    const bal = await provider.getBalance(userAddress);
+                    balanceEl.textContent = `${parseFloat(ethers.utils.formatEther(bal)).toFixed(4)} ETH`;
+                } catch (e) {
+                    log('⚠️ balance error: ' + e.message);
+                }
+            }
+
+            // ---------- Wallet Detection ----------
+            function detectWallets() {
+                const detected = [];
+                if (window.ethereum) {
+                    if (window.ethereum.isMetaMask) detected.push('MetaMask');
+                    if (window.ethereum.isCoinbaseWallet) detected.push('Coinbase Wallet');
+                    if (window.ethereum.isTrust) detected.push('Trust Wallet');
+                    if (window.ethereum.isBraveWallet) detected.push('Brave Wallet');
+                    if (detected.length === 0) detected.push('EIP-1193 Wallet');
+                }
+                if (window.coinbaseWalletExtension && !detected.includes('Coinbase Wallet')) {
+                    detected.push('Coinbase Wallet');
+                }
+                if (window.phantom?.ethereum) detected.push('Phantom');
+
+                if (detected.length > 0) {
+                    walletDetectionEl.innerHTML = `
+                            ✅ <span class="detected">${detected.length} wallet(s) detected:</span> 
+                            ${detected.join(', ')}
+                            <span style="color:rgba(255,255,255,0.3);font-size:0.8rem;margin-left:8px;">▼ connect</span>
+                        `;
+                    return true;
+                } else {
+                    walletDetectionEl.innerHTML = `
+                            ⚠️ <span class="not-detected">No wallet detected.</span>
+                            <span style="color:rgba(255,255,255,0.3);font-size:0.8rem;">Use WalletConnect for mobile.</span>
+                        `;
+                    return false;
+                }
+            }
+
+            detectWallets();
+
+            // ---------- DISCONNECT ----------
+            function disconnectWallet() {
+                log('🔴 Disconnecting...');
+                if (wcProvider) {
+                    try {
+                        wcProvider.removeAllListeners?.();
+                        wcProvider.disconnect().catch(() => {});
+                    } catch (e) { /* ignore */ }
+                    wcProvider = null;
+                }
+                if (window.ethereum) {
+                    try {
+                        window.ethereum.removeAllListeners?.('accountsChanged');
+                        window.ethereum.removeAllListeners?.('chainChanged');
+                        window.ethereum.removeAllListeners?.('disconnect');
+                    } catch (e) { /* ignore */ }
+                }
+                provider = null;
+                signer = null;
+                userAddress = null;
+                chainId = null;
+                isConnected = false;
+                isStaff = false;
+                staffPassword.value = '';
+                updateUI();
+                balanceEl.textContent = '0.000 ETH';
+                log('✅ Disconnected');
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Disconnected',
+                    text: 'Wallet unlinked successfully.',
+                    timer: 1500,
+                    timerProgressBar: true,
+                    toast: true,
+                    position: 'top-end'
+                });
+            }
+
+            // ---------- Connect with WalletConnect ----------
+            async function connectWithWalletConnect() {
+                if (isConnected) {
+                    Swal.fire('Already connected', 'Please disconnect first.', 'info');
+                    return;
+                }
+                try {
+                    const WCProvider = window.WalletConnectProvider?.default || window.WalletConnectProvider;
+                    if (!WCProvider) {
+                        Swal.fire({ icon:
